@@ -1,86 +1,125 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Usuarios — Agro Market ULEAM</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="/css/style.css" rel="stylesheet">
-</head>
-<body>
-  <nav class="navbar navbar-agro px-3">
-    <span class="navbar-brand">👥 Usuarios</span>
-    <div class="d-flex gap-2">
-      <a class="btn btn-light btn-sm" href="/admin/dashboard.html">Panel</a>
-      <button class="btn btn-outline-light btn-sm" onclick="cerrarSesion()">Cerrar sesión</button>
-    </div>
-  </nav>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Usuarios — Agro Market ULEAM</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link href="/css/style.css" rel="stylesheet" />
+  </head>
+  <body>
+    <nav class="navbar navbar-agro px-3">
+      <span class="navbar-brand">👥 Usuarios</span>
+      <div class="d-flex gap-2">
+        <a class="btn btn-light btn-sm" href="/admin/dashboard.html">Panel</a>
+        <button class="btn btn-outline-light btn-sm" onclick="cerrarSesion()">Cerrar sesión</button>
+      </div>
+    </nav>
 
-  <div class="container mt-4 mb-5">
-    <div class="card p-3 mb-4">
-      <h5>Nuevo usuario</h5>
-      <div class="row g-2">
-        <div class="col-md-3"><input id="u-nombre" class="form-control" placeholder="Nombre"></div>
-        <div class="col-md-3"><input id="u-apellido" class="form-control" placeholder="Apellido"></div>
-        <div class="col-md-6"><input id="u-correo" type="email" class="form-control" placeholder="correo@live.uleam.edu.ec"></div>
-        <div class="col-md-4"><input id="u-clave" type="text" class="form-control" placeholder="Contraseña temporal (mín. 6)"></div>
-        <div class="col-md-4">
-          <select id="u-rol" class="form-select">
-            <option value="repartidor">Repartidor</option>
-            <option value="administrador">Administrador</option>
-            <option value="cliente">Cliente</option>
-          </select>
+    <div class="container mt-4 mb-5">
+      <div class="card p-3 mb-4">
+        <h5>Nuevo usuario</h5>
+        <div class="row g-2">
+          <div class="col-md-3">
+            <input id="u-nombre" class="form-control" placeholder="Nombre" />
+          </div>
+          <div class="col-md-3">
+            <input id="u-apellido" class="form-control" placeholder="Apellido" />
+          </div>
+          <div class="col-md-6">
+            <input
+              id="u-correo"
+              type="email"
+              class="form-control"
+              placeholder="correo@live.uleam.edu.ec"
+            />
+          </div>
+          <div class="col-md-4">
+            <input
+              id="u-clave"
+              type="text"
+              class="form-control"
+              placeholder="Contraseña temporal (mín. 6)"
+            />
+          </div>
+          <div class="col-md-4">
+            <select id="u-rol" class="form-select">
+              <option value="repartidor">Repartidor</option>
+              <option value="administrador">Administrador</option>
+              <option value="cliente">Cliente</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <button id="btn-crear" class="btn btn-agro w-100">Crear usuario</button>
+          </div>
         </div>
-        <div class="col-md-4"><button id="btn-crear" class="btn btn-agro w-100">Crear usuario</button></div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle bg-white">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Correo</th>
+              <th>Rol</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tabla"></tbody>
+        </table>
       </div>
     </div>
 
-    <div class="table-responsive">
-      <table class="table table-hover align-middle bg-white">
-        <thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
-        <tbody id="tabla"></tbody>
-      </table>
-    </div>
-  </div>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="/js/firebase-config.js"></script>
+    <script src="/js/modelos.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/db.js"></script>
+    <script>
+      protegerPagina(["administrador"]);
 
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="/js/firebase-config.js"></script>
-  <script src="/js/modelos.js"></script>
-  <script src="/js/auth.js"></script>
-  <script src="/js/db.js"></script>
-  <script>
-    protegerPagina(["administrador"]);
+      let usuarios = [];
+      const ROLES = {
+        cliente: "Cliente",
+        repartidor: "Repartidor",
+        administrador: "Administrador",
+      };
 
-    let usuarios = [];
-    const ROLES = { cliente: "Cliente", repartidor: "Repartidor", administrador: "Administrador" };
+      async function iniciarPagina() {
+        document.getElementById("btn-crear").addEventListener("click", crear);
+        document.getElementById("tabla").addEventListener("click", onClickTabla);
+        document.getElementById("tabla").addEventListener("change", onCambioRol);
+        await cargar();
+      }
 
-    async function iniciarPagina() {
-      document.getElementById("btn-crear").addEventListener("click", crear);
-      document.getElementById("tabla").addEventListener("click", onClickTabla);
-      document.getElementById("tabla").addEventListener("change", onCambioRol);
-      await cargar();
-    }
+      async function cargar() {
+        usuarios = await listarUsuarios();
+        pintar();
+      }
 
-    async function cargar() {
-      usuarios = await listarUsuarios();
-      pintar();
-    }
-
-    function pintar() {
-      const yo = window.usuarioActual.uid;
-      document.getElementById("tabla").innerHTML = usuarios.map(u => {
-        const activo = u.activo !== false;
-        const esYo = u.uid === yo;
-        return `
+      function pintar() {
+        const yo = window.usuarioActual.uid;
+        document.getElementById("tabla").innerHTML = usuarios
+          .map((u) => {
+            const activo = u.activo !== false;
+            const esYo = u.uid === yo;
+            return `
         <tr>
           <td>${esc(u.nombre)} ${esc(u.apellido)} ${esYo ? '<span class="badge bg-secondary">tú</span>' : ""}</td>
           <td>${esc(u.correo)}</td>
           <td>
             <select class="form-select form-select-sm w-auto" data-rol="${esc(u.uid)}" ${esYo ? "disabled" : ""}>
-              ${Object.entries(ROLES).map(([k, t]) =>
-                `<option value="${k}" ${u.rol === k ? "selected" : ""}>${t}</option>`).join("")}
+              ${Object.entries(ROLES)
+                .map(
+                  ([k, t]) => `<option value="${k}" ${u.rol === k ? "selected" : ""}>${t}</option>`,
+                )
+                .join("")}
             </select>
           </td>
           <td><span class="badge ${activo ? "bg-success" : "bg-secondary"}">${activo ? "Activo" : "Desactivado"}</span></td>
@@ -91,71 +130,78 @@
             </button>
           </td>
         </tr>`;
-      }).join("");
-    }
-
-    async function crear() {
-      const nombre = document.getElementById("u-nombre").value.trim();
-      const apellido = document.getElementById("u-apellido").value.trim();
-      const correo = document.getElementById("u-correo").value.trim();
-      const clave = document.getElementById("u-clave").value;
-      const rol = document.getElementById("u-rol").value;
-
-      if (!nombre || !apellido || !correo || !clave) {
-        return mostrarToast("Completa todos los campos", "warning");
-      }
-      if (!esCorreoUleam(correo)) {
-        return mostrarToast("El correo debe ser institucional de la ULEAM", "warning");
-      }
-      if (clave.length < 6) {
-        return mostrarToast("La contraseña debe tener al menos 6 caracteres", "warning");
+          })
+          .join("");
       }
 
-      const btn = document.getElementById("btn-crear");
-      btn.disabled = true;
-      try {
-        await crearUsuarioComoAdmin({ nombre, apellido, correo, clave, rol });
-        ["u-nombre", "u-apellido", "u-correo", "u-clave"].forEach(id => document.getElementById(id).value = "");
-        mostrarToast("Usuario creado. Tu sesión sigue activa.");
-        await cargar();
-      } catch (err) {
-        const mensajes = {
-          "auth/email-already-in-use": "Ese correo ya está registrado",
-          "auth/invalid-email": "Correo inválido",
-          "auth/weak-password": "Contraseña demasiado débil"
-        };
-        mostrarToast(mensajes[err.code] || err.message, "danger");
-      } finally {
-        btn.disabled = false;
-      }
-    }
+      async function crear() {
+        const nombre = document.getElementById("u-nombre").value.trim();
+        const apellido = document.getElementById("u-apellido").value.trim();
+        const correo = document.getElementById("u-correo").value.trim();
+        const clave = document.getElementById("u-clave").value;
+        const rol = document.getElementById("u-rol").value;
 
-    async function onClickTabla(e) {
-      const btn = e.target.closest("[data-toggle]");
-      if (!btn) return;
-      const u = usuarios.find(x => x.uid === btn.dataset.toggle);
-      const activo = u.activo !== false;
-      if (!confirm(`¿${activo ? "Desactivar" : "Activar"} a ${u.nombre} ${u.apellido}?`)) return;
-      try {
-        await actualizarUsuario(u.uid, { activo: !activo });
-        await cargar();
-      } catch (err) { mostrarToast(err.message, "danger"); }
-    }
+        if (!nombre || !apellido || !correo || !clave) {
+          return mostrarToast("Completa todos los campos", "warning");
+        }
+        if (!esCorreoUleam(correo)) {
+          return mostrarToast("El correo debe ser institucional de la ULEAM", "warning");
+        }
+        if (clave.length < 6) {
+          return mostrarToast("La contraseña debe tener al menos 6 caracteres", "warning");
+        }
 
-    async function onCambioRol(e) {
-      const sel = e.target.closest("[data-rol]");
-      if (!sel) return;
-      const u = usuarios.find(x => x.uid === sel.dataset.rol);
-      if (!confirm(`¿Cambiar el rol de ${u.nombre} a ${ROLES[sel.value]}?`)) {
-        sel.value = u.rol;   // el admin se arrepintió
-        return;
+        const btn = document.getElementById("btn-crear");
+        btn.disabled = true;
+        try {
+          await crearUsuarioComoAdmin({ nombre, apellido, correo, clave, rol });
+          ["u-nombre", "u-apellido", "u-correo", "u-clave"].forEach(
+            (id) => (document.getElementById(id).value = ""),
+          );
+          mostrarToast("Usuario creado. Tu sesión sigue activa.");
+          await cargar();
+        } catch (err) {
+          const mensajes = {
+            "auth/email-already-in-use": "Ese correo ya está registrado",
+            "auth/invalid-email": "Correo inválido",
+            "auth/weak-password": "Contraseña demasiado débil",
+          };
+          mostrarToast(mensajes[err.code] || err.message, "danger");
+        } finally {
+          btn.disabled = false;
+        }
       }
-      try {
-        await actualizarUsuario(u.uid, { rol: sel.value });
-        mostrarToast("Rol actualizado");
-        await cargar();
-      } catch (err) { mostrarToast(err.message, "danger"); }
-    }
-  </script>
-</body>
+
+      async function onClickTabla(e) {
+        const btn = e.target.closest("[data-toggle]");
+        if (!btn) return;
+        const u = usuarios.find((x) => x.uid === btn.dataset.toggle);
+        const activo = u.activo !== false;
+        if (!confirm(`¿${activo ? "Desactivar" : "Activar"} a ${u.nombre} ${u.apellido}?`)) return;
+        try {
+          await actualizarUsuario(u.uid, { activo: !activo });
+          await cargar();
+        } catch (err) {
+          mostrarToast(err.message, "danger");
+        }
+      }
+
+      async function onCambioRol(e) {
+        const sel = e.target.closest("[data-rol]");
+        if (!sel) return;
+        const u = usuarios.find((x) => x.uid === sel.dataset.rol);
+        if (!confirm(`¿Cambiar el rol de ${u.nombre} a ${ROLES[sel.value]}?`)) {
+          sel.value = u.rol; // el admin se arrepintió
+          return;
+        }
+        try {
+          await actualizarUsuario(u.uid, { rol: sel.value });
+          mostrarToast("Rol actualizado");
+          await cargar();
+        } catch (err) {
+          mostrarToast(err.message, "danger");
+        }
+      }
+    </script>
+  </body>
 </html>

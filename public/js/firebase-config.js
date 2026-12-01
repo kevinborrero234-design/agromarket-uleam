@@ -1,3 +1,4 @@
+/**conexión con Firebase y constantes globales. */
 const firebaseConfig = {
   apiKey: "AIzaSyCpm_yN6szv_59zCZlZeM_8qjAZ2SrWeJs",
   authDomain: "agromarket-uleam-4523b.firebaseapp.com",
@@ -7,7 +8,7 @@ const firebaseConfig = {
   appId: "1:411023695198:web:acb4b56db5a89e193403cf",
   authDomain: "agromarket-uleam-4523b.firebaseapp.com",
   projectId: "agromarket-uleam-4523b",
-  appId: "1:411023695198:web:acb4b56db5a89e193403cf"
+  appId: "1:411023695198:web:acb4b56db5a89e193403cf",
 };
 
 firebase.initializeApp(firebaseConfig);
@@ -18,7 +19,7 @@ const db = firebase.firestore();
 const DOMINIOS_PERMITIDOS = ["@uleam.edu.ec", "@live.uleam.edu.ec"];
 
 function esCorreoUleam(correo) {
-  return DOMINIOS_PERMITIDOS.some(d => correo.toLowerCase().endsWith(d));
+  return DOMINIOS_PERMITIDOS.some((d) => correo.toLowerCase().endsWith(d));
 }
 
 // Cloudinary (reemplaza Firebase Storage)

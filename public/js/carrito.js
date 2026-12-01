@@ -1,10 +1,11 @@
+/** lógica del carrito (encapsulamiento).*/ 
 const CLAVE_CARRITO = "agromarket_carrito";
 
 const redondear = (n) => Math.round(n * 100) / 100;
 
 // Paso mínimo según la unidad: unidades y atados enteros, el resto admite decimales
 function pasoDe(unidad) {
-  return (unidad === "unidad" || unidad === "atado") ? 1 : 0.25;
+  return unidad === "unidad" || unidad === "atado" ? 1 : 0.25;
 }
 
 // ENCAPSULAMIENTO: las páginas no tocan el arreglo ni localStorage,
@@ -15,12 +16,17 @@ class Carrito {
   }
 
   _cargar() {
-    try { return JSON.parse(localStorage.getItem(CLAVE_CARRITO)) || []; }
-    catch (e) { return []; }
+    try {
+      return JSON.parse(localStorage.getItem(CLAVE_CARRITO)) || [];
+    } catch (e) {
+      return [];
+    }
   }
 
   _guardar() {
-    try { localStorage.setItem(CLAVE_CARRITO, JSON.stringify(this.items)); } catch (e) {}
+    try {
+      localStorage.setItem(CLAVE_CARRITO, JSON.stringify(this.items));
+    } catch (e) {}
     window.dispatchEvent(new Event("carrito-cambio"));
   }
 
@@ -28,11 +34,14 @@ class Carrito {
     if (isNaN(cantidad) || cantidad <= 0) {
       return { ok: false, mensaje: "Ingresa una cantidad válida" };
     }
-    const existente = this.items.find(i => i.producto_id === producto.id);
+    const existente = this.items.find((i) => i.producto_id === producto.id);
     const nueva = redondear((existente ? existente.cantidad : 0) + cantidad);
 
     if (nueva > producto.stock_actual) {
-      return { ok: false, mensaje: `Solo hay ${producto.stock_actual} ${producto.unidad} disponibles` };
+      return {
+        ok: false,
+        mensaje: `Solo hay ${producto.stock_actual} ${producto.unidad} disponibles`,
+      };
     }
     if (existente) {
       existente.cantidad = nueva;
@@ -45,7 +54,7 @@ class Carrito {
         unidad: producto.unidad,
         imagen_url: producto.imagen_url || null,
         cantidad: redondear(cantidad),
-        stock_max: producto.stock_actual
+        stock_max: producto.stock_actual,
       });
     }
     this._guardar();
@@ -53,7 +62,7 @@ class Carrito {
   }
 
   cambiarCantidad(productoId, cantidad) {
-    const item = this.items.find(i => i.producto_id === productoId);
+    const item = this.items.find((i) => i.producto_id === productoId);
     if (!item) return { ok: false, mensaje: "Producto no encontrado" };
     if (isNaN(cantidad) || cantidad < pasoDe(item.unidad)) {
       return { ok: false, mensaje: "Cantidad mínima: " + pasoDe(item.unidad) };
@@ -67,7 +76,7 @@ class Carrito {
   }
 
   quitar(productoId) {
-    this.items = this.items.filter(i => i.producto_id !== productoId);
+    this.items = this.items.filter((i) => i.producto_id !== productoId);
     this._guardar();
   }
 
@@ -88,7 +97,7 @@ class Carrito {
   // mapa: { idProducto: producto }
   sincronizar(mapa) {
     const avisos = [];
-    this.items = this.items.filter(it => {
+    this.items = this.items.filter((it) => {
       const p = mapa[it.producto_id];
       if (!p || !p.activo || p.stock_actual <= 0) {
         avisos.push(`"${it.nombre}" ya no está disponible y se quitó del carrito`);

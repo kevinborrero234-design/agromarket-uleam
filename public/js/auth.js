@@ -6,7 +6,7 @@ const TRANSICIONES_VALIDAS = {
   en_camino: ["entregado"],
   listo_para_retirar: ["entregado"],
   entregado: [],
-  cancelado: []
+  cancelado: [],
 };
 
 function puedeTransicionar(estadoActual, nuevoEstado) {
@@ -72,19 +72,19 @@ document.addEventListener("keydown", async (e) => {
 
 // Textos y colores de cada estado (los reutilizan cliente, admin y repartidor)
 const ETIQUETAS_ESTADO = {
-  pendiente:          { texto: "Pendiente",          clase: "bg-warning text-dark" },
-  confirmado:         { texto: "Confirmado",         clase: "bg-info text-dark" },
-  en_preparacion:     { texto: "En preparación",     clase: "bg-primary" },
-  en_camino:          { texto: "En camino",          clase: "bg-success" },
+  pendiente: { texto: "Pendiente", clase: "bg-warning text-dark" },
+  confirmado: { texto: "Confirmado", clase: "bg-info text-dark" },
+  en_preparacion: { texto: "En preparación", clase: "bg-primary" },
+  en_camino: { texto: "En camino", clase: "bg-success" },
   listo_para_retirar: { texto: "Listo para retirar", clase: "bg-success" },
-  entregado:          { texto: "Entregado",          clase: "bg-secondary" },
-  cancelado:          { texto: "Cancelado",          clase: "bg-danger" }
+  entregado: { texto: "Entregado", clase: "bg-secondary" },
+  cancelado: { texto: "Cancelado", clase: "bg-danger" },
 };
 
 // Estados que realmente se pueden ofrecer para ESTE pedido.
 // Parte de la tabla de transiciones y la filtra según el tipo de entrega.
 function transicionesDisponibles(pedido) {
-  return (TRANSICIONES_VALIDAS[pedido.estado] || []).filter(estado => {
+  return (TRANSICIONES_VALIDAS[pedido.estado] || []).filter((estado) => {
     if (estado === "en_camino") return pedido.tipo === "delivery";
     if (estado === "listo_para_retirar") return pedido.tipo === "retiro";
     return true;

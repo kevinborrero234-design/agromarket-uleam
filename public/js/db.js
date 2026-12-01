@@ -1,9 +1,13 @@
+/** único acceso a Firestore (encapsulamiento).*/
 // ── USUARIOS ──
 async function crearUsuarioDB(uid, { nombre, apellido, correo, rol = "cliente" }) {
   await db.collection("usuarios").doc(uid).set({
-    nombre, apellido, correo, rol,
+    nombre,
+    apellido,
+    correo,
+    rol,
     activo: true,
-    created_at: firebase.firestore.FieldValue.serverTimestamp()
+    created_at: firebase.firestore.FieldValue.serverTimestamp(),
   });
 }
 
@@ -14,10 +18,10 @@ async function subirImagen(archivo, carpeta) {
   form.append("upload_preset", CLOUDINARY_PRESET);
   form.append("folder", carpeta);
 
-  const resp = await fetch(
-    `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD}/image/upload`,
-    { method: "POST", body: form }
-  );
+  const resp = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD}/image/upload`, {
+    method: "POST",
+    body: form,
+  });
   if (!resp.ok) throw new Error("No se pudo subir la imagen");
   const data = await resp.json();
   return data.secure_url;
@@ -26,26 +30,39 @@ async function subirImagen(archivo, carpeta) {
 // ═══════════ UTILIDADES ═══════════
 // Escapa texto antes de meterlo en HTML (evita inyección de código)
 function esc(t) {
-  return String(t ?? "").replace(/[&<>"']/g, c => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  }[c]));
+  return String(t ?? "").replace(
+    /[&<>"']/g,
+    (c) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[c],
+  );
 }
 
 function slug(texto) {
-  return texto.toLowerCase().normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, "-");
+  return texto
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, "-");
 }
 
 // ═══════════ CATEGORÍAS Y ZONAS ═══════════
 async function listarCategorias() {
   const snap = await db.collection("categorias").get();
-  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+  return snap.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
     .sort((a, b) => a.nombre.localeCompare(b.nombre));
 }
 
 async function listarZonas() {
   const snap = await db.collection("zonas_delivery").get();
-  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+  return snap.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
     .sort((a, b) => a.nombre.localeCompare(b.nombre));
 }
 
@@ -53,18 +70,23 @@ async function listarZonas() {
 async function cargarDatosIniciales() {
   const categorias = ["Verduras", "Frutas", "Lácteos", "Hortalizas", "Otros"];
   const zonas = [
-    { nombre: "Bloque A", tarifa: 0.50 },
-    { nombre: "Bloque B", tarifa: 0.50 },
+    { nombre: "Bloque A", tarifa: 0.5 },
+    { nombre: "Bloque B", tarifa: 0.5 },
     { nombre: "Bloque C", tarifa: 0.75 },
-    { nombre: "Bloque D", tarifa: 0.75 }
+    { nombre: "Bloque D", tarifa: 0.75 },
   ];
   const batch = db.batch();
   // El id sale del nombre: si lo ejecutas dos veces, no se duplican
-  categorias.forEach(n =>
-    batch.set(db.collection("categorias").doc(slug(n)), { nombre: n, activo: true }));
-  zonas.forEach(z =>
-    batch.set(db.collection("zonas_delivery").doc(slug(z.nombre)),
-      { nombre: z.nombre, tarifa: z.tarifa, activo: true }));
+  categorias.forEach((n) =>
+    batch.set(db.collection("categorias").doc(slug(n)), { nombre: n, activo: true }),
+  );
+  zonas.forEach((z) =>
+    batch.set(db.collection("zonas_delivery").doc(slug(z.nombre)), {
+      nombre: z.nombre,
+      tarifa: z.tarifa,
+      activo: true,
+    }),
+  );
   await batch.commit();
   console.log("✅ Categorías y zonas cargadas");
 }
@@ -75,15 +97,19 @@ async function listarProductos(soloActivos = false) {
   let consulta = db.collection("productos");
   if (soloActivos) consulta = consulta.where("activo", "==", true);
   const snap = await consulta.get();
-  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+  return snap.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
     .sort((a, b) => a.nombre.localeCompare(b.nombre));
 }
 
 async function registrarMovimiento(productoId, tipo, cantidad, motivo, usuarioId) {
   await db.collection("movimientos_stock").add({
-    producto_id: productoId, tipo, cantidad, motivo,
+    producto_id: productoId,
+    tipo,
+    cantidad,
+    motivo,
     usuario_id: usuarioId,
-    created_at: firebase.firestore.FieldValue.serverTimestamp()
+    created_at: firebase.firestore.FieldValue.serverTimestamp(),
   });
 }
 
@@ -91,7 +117,7 @@ async function crearProducto(datos, usuarioId) {
   const ref = await db.collection("productos").add({
     ...datos,
     activo: true,
-    created_at: firebase.firestore.FieldValue.serverTimestamp()
+    created_at: firebase.firestore.FieldValue.serverTimestamp(),
   });
   if (datos.stock_actual > 0) {
     await registrarMovimiento(ref.id, "entrada", datos.stock_actual, "Stock inicial", usuarioId);
@@ -119,21 +145,21 @@ async function obtenerProducto(id) {
 }
 
 // ═══════════ PEDIDOS ═══════════
-function redondear2(n) { return Math.round(n * 100) / 100; }
+function redondear2(n) {
+  return Math.round(n * 100) / 100;
+}
 
 // Crea el pedido con una TRANSACCIÓN:
 // valida stock, descuenta, registra la bitácora y guarda el pedido, o no hace nada.
 async function crearPedido(d) {
-  const pedidoRef = db.collection("pedidos").doc();   // el id se genera antes
+  const pedidoRef = db.collection("pedidos").doc(); // el id se genera antes
   const esDelivery = d.tipo === "delivery";
 
   await db.runTransaction(async (t) => {
     // 1) LECTURAS (Firestore exige leer todo antes de escribir)
-    const refs = d.items.map(i => db.collection("productos").doc(i.producto_id));
-    const docs = await Promise.all(refs.map(r => t.get(r)));
-    const zonaDoc = esDelivery
-      ? await t.get(db.collection("zonas_delivery").doc(d.zona_id))
-      : null;
+    const refs = d.items.map((i) => db.collection("productos").doc(i.producto_id));
+    const docs = await Promise.all(refs.map((r) => t.get(r)));
+    const zonaDoc = esDelivery ? await t.get(db.collection("zonas_delivery").doc(d.zona_id)) : null;
 
     if (esDelivery && (!zonaDoc.exists || !zonaDoc.data().activo)) {
       throw new Error("La zona de entrega seleccionada no está disponible");
@@ -149,23 +175,26 @@ async function crearPedido(d) {
       }
       const p = doc.data();
       if (p.stock_actual < item.cantidad) {
-        throw new Error(`Stock insuficiente de "${p.nombre}": quedan ${p.stock_actual} ${p.unidad}`);
+        throw new Error(
+          `Stock insuficiente de "${p.nombre}": quedan ${p.stock_actual} ${p.unidad}`,
+        );
       }
       const sub = redondear2(p.precio * item.cantidad);
       subtotal = redondear2(subtotal + sub);
       detalles.push({
         producto_id: doc.id,
-        nombre_producto: p.nombre,      // nombre COPIADO, no referencia
+        nombre_producto: p.nombre, // nombre COPIADO, no referencia
         cantidad: item.cantidad,
-        precio_unitario: p.precio,      // precio CONGELADO al momento del pedido
+        precio_unitario: p.precio, // precio CONGELADO al momento del pedido
         subtotal: sub,
-        unidad: p.unidad
+        unidad: p.unidad,
       });
     });
 
     const tarifa = esDelivery ? zonaDoc.data().tarifa : 0;
     const direccion = esDelivery
-      ? `${zonaDoc.data().nombre} — Piso ${d.piso} — ${d.aula}` + (d.referencia ? ` (${d.referencia})` : "")
+      ? `${zonaDoc.data().nombre} — Piso ${d.piso} — ${d.aula}` +
+        (d.referencia ? ` (${d.referencia})` : "")
       : "Retiro en el Agro Market";
 
     // 3) ESCRITURAS
@@ -177,7 +206,7 @@ async function crearPedido(d) {
         cantidad: det.cantidad,
         motivo: "Pedido " + pedidoRef.id,
         usuario_id: d.usuario.uid,
-        created_at: firebase.firestore.FieldValue.serverTimestamp()
+        created_at: firebase.firestore.FieldValue.serverTimestamp(),
       });
     });
 
@@ -195,14 +224,17 @@ async function crearPedido(d) {
       comprobante_url: d.pago.comprobante_url,
       repartidor_id: null,
       notas: d.notas || "",
-      detalles,                                  // array embebido
-      historial: [{                              // array append-only
-        estado_nuevo: "pendiente",
-        fecha: new Date().toISOString(),
-        nota: "Pedido creado",
-        usuario_id: d.usuario.uid
-      }],
-      created_at: firebase.firestore.FieldValue.serverTimestamp()
+      detalles, // array embebido
+      historial: [
+        {
+          // array append-only
+          estado_nuevo: "pendiente",
+          fecha: new Date().toISOString(),
+          nota: "Pedido creado",
+          usuario_id: d.usuario.uid,
+        },
+      ],
+      created_at: firebase.firestore.FieldValue.serverTimestamp(),
     });
   });
 
@@ -211,21 +243,24 @@ async function crearPedido(d) {
 
 async function listarPedidosCliente(uid) {
   const snap = await db.collection("pedidos").where("cliente_id", "==", uid).get();
-  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+  return snap.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
     .sort((a, b) => (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0));
 }
 
 // ═══════════ PEDIDOS (ADMIN) ═══════════
 async function listarPedidos() {
   const snap = await db.collection("pedidos").get();
-  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+  return snap.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
     .sort((a, b) => (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0));
 }
 
 async function listarUsuariosPorRol(rol) {
   const snap = await db.collection("usuarios").where("rol", "==", rol).get();
-  return snap.docs.map(d => ({ uid: d.id, ...d.data() }))
-    .filter(u => u.activo !== false)
+  return snap.docs
+    .map((d) => ({ uid: d.id, ...d.data() }))
+    .filter((u) => u.activo !== false)
     .sort((a, b) => a.nombre.localeCompare(b.nombre));
 }
 
@@ -251,16 +286,16 @@ async function cambiarEstadoPedido(pedidoId, nuevoEstado, usuario, nota = "", ex
     let productos = [];
     if (cancelando) {
       productos = await Promise.all(
-        pedido.detalles.map(det => t.get(db.collection("productos").doc(det.producto_id)))
+        pedido.detalles.map((det) => t.get(db.collection("productos").doc(det.producto_id))),
       );
     }
 
     // 2) ESCRITURAS
     if (cancelando) {
       pedido.detalles.forEach((det, i) => {
-        if (!productos[i].exists) return;   // el producto pudo haberse eliminado
+        if (!productos[i].exists) return; // el producto pudo haberse eliminado
         t.update(productos[i].ref, {
-          stock_actual: redondear2(productos[i].data().stock_actual + det.cantidad)
+          stock_actual: redondear2(productos[i].data().stock_actual + det.cantidad),
         });
         t.set(db.collection("movimientos_stock").doc(), {
           producto_id: det.producto_id,
@@ -268,7 +303,7 @@ async function cambiarEstadoPedido(pedidoId, nuevoEstado, usuario, nota = "", ex
           cantidad: det.cantidad,
           motivo: "Cancelación pedido " + pedido.id,
           usuario_id: usuario.uid,
-          created_at: firebase.firestore.FieldValue.serverTimestamp()
+          created_at: firebase.firestore.FieldValue.serverTimestamp(),
         });
       });
     }
@@ -276,13 +311,14 @@ async function cambiarEstadoPedido(pedidoId, nuevoEstado, usuario, nota = "", ex
     t.update(pedidoRef, {
       estado: nuevoEstado,
       ...extra,
-      historial: firebase.firestore.FieldValue.arrayUnion({   // append-only
+      historial: firebase.firestore.FieldValue.arrayUnion({
+        // append-only
         estado_anterior: pedido.estado,
         estado_nuevo: nuevoEstado,
         fecha: new Date().toISOString(),
         nota: nota,
-        usuario_id: usuario.uid
-      })
+        usuario_id: usuario.uid,
+      }),
     });
   });
 }
@@ -290,7 +326,8 @@ async function cambiarEstadoPedido(pedidoId, nuevoEstado, usuario, nota = "", ex
 // ═══════════ USUARIOS (ADMIN) ═══════════
 async function listarUsuarios() {
   const snap = await db.collection("usuarios").get();
-  return snap.docs.map(d => ({ uid: d.id, ...d.data() }))
+  return snap.docs
+    .map((d) => ({ uid: d.id, ...d.data() }))
     .sort((a, b) => a.nombre.localeCompare(b.nombre));
 }
 
@@ -313,7 +350,10 @@ async function crearUsuarioComoAdmin({ nombre, apellido, correo, clave, rol }) {
     if (cred && cred.user) await cred.user.delete().catch(() => {});
     throw err;
   } finally {
-    await appSecundaria.auth().signOut().catch(() => {});
+    await appSecundaria
+      .auth()
+      .signOut()
+      .catch(() => {});
     await appSecundaria.delete().catch(() => {});
   }
 }
@@ -321,7 +361,8 @@ async function crearUsuarioComoAdmin({ nombre, apellido, correo, clave, rol }) {
 // ═══════════ ENTREGAS (REPARTIDOR) ═══════════
 async function listarEntregasRepartidor(uid) {
   const snap = await db.collection("pedidos").where("repartidor_id", "==", uid).get();
-  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+  return snap.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
     .sort((a, b) => (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0));
 }
 
@@ -339,7 +380,7 @@ async function actualizarTiempoEstimado(pedidoId, minutos, usuario) {
       estado_nuevo: "en_camino",
       fecha: new Date().toISOString(),
       nota: `Tiempo estimado: ${minutos} min`,
-      usuario_id: usuario.uid
-    })
+      usuario_id: usuario.uid,
+    }),
   });
 }
