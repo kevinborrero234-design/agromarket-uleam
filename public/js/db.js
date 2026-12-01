@@ -286,3 +286,60 @@ async function cambiarEstadoPedido(pedidoId, nuevoEstado, usuario, nota = "", ex
     });
   });
 }
+
+// ═══════════ USUARIOS (ADMIN) ═══════════
+async function listarUsuarios() {
+  const snap = await db.collection("usuarios").get();
+  return snap.docs.map(d => ({ uid: d.id, ...d.data() }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre));
+}
+
+async function actualizarUsuario(uid, cambios) {
+  await db.collection("usuarios").doc(uid).update(cambios);
+}
+
+// Crea una cuenta SIN cerrar la sesión del administrador:
+// la cuenta se crea en una segunda instancia de Firebase, la sesión del admin
+// (instancia principal) no se toca.
+async function crearUsuarioComoAdmin({ nombre, apellido, correo, clave, rol }) {
+  const appSecundaria = firebase.initializeApp(firebaseConfig, "creador-" + Date.now());
+  let cred = null;
+  try {
+    cred = await appSecundaria.auth().createUserWithEmailAndPassword(correo, clave);
+    // El perfil se escribe con la sesión del ADMIN (instancia principal): las reglas lo permiten
+    await crearUsuarioDB(cred.user.uid, { nombre, apellido, correo, rol });
+  } catch (err) {
+    // Si falló el perfil, borramos la cuenta recién creada para no dejarla a medias
+    if (cred && cred.user) await cred.user.delete().catch(() => {});
+    throw err;
+  } finally {
+    await appSecundaria.auth().signOut().catch(() => {});
+    await appSecundaria.delete().catch(() => {});
+  }
+}
+
+// ═══════════ ENTREGAS (REPARTIDOR) ═══════════
+async function listarEntregasRepartidor(uid) {
+  const snap = await db.collection("pedidos").where("repartidor_id", "==", uid).get();
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0));
+}
+
+async function actualizarTiempoEstimado(pedidoId, minutos, usuario) {
+  const ref = db.collection("pedidos").doc(pedidoId);
+  const doc = await ref.get();
+  if (!doc.exists || doc.data().estado !== "en_camino") {
+    throw new Error("Solo se puede informar el tiempo de un pedido en camino");
+  }
+  await ref.update({
+    tiempo_estimado_min: minutos,
+    tiempo_estimado_en: new Date().toISOString(),
+    historial: firebase.firestore.FieldValue.arrayUnion({
+      estado_anterior: "en_camino",
+      estado_nuevo: "en_camino",
+      fecha: new Date().toISOString(),
+      nota: `Tiempo estimado: ${minutos} min`,
+      usuario_id: usuario.uid
+    })
+  });
+}

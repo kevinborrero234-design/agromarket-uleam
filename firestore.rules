@@ -10,12 +10,11 @@ service cloud.firestore {
 
     match /usuarios/{uid} {
       allow read: if logueado() && (request.auth.uid == uid || esAdmin());
-      // Al registrarse solo puedes crearte a ti mismo y siempre como cliente
       allow create: if esAdmin() ||
         (logueado() && request.auth.uid == uid && request.resource.data.rol == 'cliente');
-      // Nadie (salvo admin) puede cambiar su propio rol
-      allow update: if esAdmin() ||
-        (request.auth.uid == uid && request.resource.data.rol == resource.data.rol);
+      // Cada usuario solo edita nombre y apellido; rol y estado son del admin
+      allow update: if esAdmin() || (request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nombre', 'apellido']));
       allow delete: if esAdmin();
     }
 
@@ -37,7 +36,14 @@ service cloud.firestore {
         || resource.data.repartidor_id == request.auth.uid || esAdmin());
       allow create: if logueado() && request.resource.data.cliente_id == request.auth.uid
         && request.resource.data.estado == 'pendiente';
-      allow update: if esAdmin() || (logueado() && resource.data.repartidor_id == request.auth.uid);
+      // El admin puede todo. El repartidor asignado solo puede informar el tiempo
+      // estimado o marcar como entregado un pedido que está en camino.
+      allow update: if esAdmin() || (logueado()
+        && resource.data.repartidor_id == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['estado', 'historial', 'tiempo_estimado_min', 'tiempo_estimado_en'])
+        && (request.resource.data.estado == resource.data.estado
+            || (resource.data.estado == 'en_camino' && request.resource.data.estado == 'entregado')));
     }
 
     match /movimientos_stock/{id} {

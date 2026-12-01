@@ -30,6 +30,12 @@
   <script>
     protegerPagina(["cliente", "administrador"]);
 
+        function infoLlegada(p) {
+      if (!p.tiempo_estimado_min || !p.tiempo_estimado_en) return "";
+      const llegada = new Date(new Date(p.tiempo_estimado_en).getTime() + p.tiempo_estimado_min * 60000);
+      const hora = llegada.toLocaleTimeString("es-EC", { hour: "2-digit", minute: "2-digit" });
+      return ` · ⏱ llega aprox. a las <strong>${hora}</strong> (${p.tiempo_estimado_min} min)`;
+    }
     async function iniciarPagina(usuario) {
       const pedidos = await listarPedidosCliente(usuario.uid);
       const cont = document.getElementById("lista");
@@ -57,6 +63,9 @@
               ${p.tipo === "delivery" ? "🛵" : "🏪"} ${esc(p.direccion_entrega)} ·
               ${p.forma_pago === "efectivo" ? "💵 Efectivo" : "🏦 Transferencia"}
             </div>
+                        ${p.estado === "en_camino" && p.repartidor_nombre
+              ? `<div class="small mt-1">🛵 Tu repartidor: <strong>${esc(p.repartidor_nombre)}</strong>${infoLlegada(p)}</div>`
+              : ""}
             <div class="mt-2 fw-bold">Total: $${Number(p.total).toFixed(2)}
               <span class="fw-normal text-muted">(envío $${Number(p.tarifa_envio).toFixed(2)})</span>
             </div>
