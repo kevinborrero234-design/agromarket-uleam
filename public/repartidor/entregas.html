@@ -1,30 +1,109 @@
+
 <!doctype html>
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Mis entregas — Agro Market ULEAM</title>
+    <title>Mis entregas | Agro Market ULEAM</title>
+
     <link
       href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
       rel="stylesheet"
     />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
     <link href="/css/style.css" rel="stylesheet" />
   </head>
-  <body>
-    <nav class="navbar navbar-agro px-3">
-      <span class="navbar-brand">🛵 Mis entregas</span>
-      <div class="d-flex gap-2">
-        <button id="btn-actualizar" class="btn btn-light btn-sm">↻ Actualizar</button>
-        <button class="btn btn-outline-light btn-sm" onclick="cerrarSesion()">Cerrar sesión</button>
+
+  <body class="delivery-page">
+    <nav class="delivery-navbar">
+      <div class="delivery-brand">
+        <div class="delivery-brand-icon">🌱</div>
+        <div>
+          <strong>Agro Market</strong>
+          <small>ULEAM · Panel de repartidor</small>
+        </div>
+      </div>
+
+      <div class="delivery-nav-actions">
+        <span class="delivery-role">
+          <span class="delivery-online-dot"></span>
+          Repartidor
+        </span>
+        <button id="btn-actualizar" class="delivery-refresh">
+          ↻ <span>Actualizar</span>
+        </button>
+        <button class="delivery-logout" onclick="cerrarSesion()">
+          Cerrar sesión
+        </button>
       </div>
     </nav>
 
-    <div class="container mt-4 mb-5">
-      <h5 id="titulo-activas"></h5>
-      <div id="lista"></div>
-      <h6 class="mt-4 text-muted">Entregadas recientemente</h6>
-      <ul id="historial" class="list-group"></ul>
-    </div>
+    <main class="delivery-container">
+      <section class="delivery-welcome">
+        <div>
+          <span class="delivery-eyebrow">CENTRO DE ENTREGAS</span>
+          <h1>Mis entregas</h1>
+          <p>Gestiona tus pedidos asignados y mantén informados a tus clientes.</p>
+        </div>
+        <div class="delivery-welcome-icon">🛵</div>
+      </section>
+
+      <section class="delivery-summary">
+        <div class="delivery-summary-card">
+          <div class="summary-icon summary-green">📦</div>
+          <div>
+            <span>Entregas en camino</span>
+            <strong id="contador-activas">0</strong>
+          </div>
+        </div>
+
+        <div class="delivery-summary-card">
+          <div class="summary-icon summary-blue">✓</div>
+          <div>
+            <span>Entregas completadas</span>
+            <strong id="contador-entregadas">0</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="delivery-section">
+        <div class="delivery-section-heading">
+          <div>
+            <span class="delivery-eyebrow">TUS PEDIDOS</span>
+            <h2>Entregas activas</h2>
+          </div>
+          <span class="delivery-section-tag">En proceso</span>
+        </div>
+
+        <div id="lista" class="delivery-list">
+          <div class="delivery-loading">Cargando entregas...</div>
+        </div>
+      </section>
+
+      <section class="delivery-section delivery-history-section">
+        <div class="delivery-section-heading">
+          <div>
+            <span class="delivery-eyebrow">REGISTRO</span>
+            <h2>Entregadas recientemente</h2>
+          </div>
+          <span class="delivery-history-icon">🕘</span>
+        </div>
+
+        <div class="delivery-history-card">
+          <ul id="historial" class="delivery-history-list">
+            <li class="delivery-history-empty">Cargando historial...</li>
+          </ul>
+        </div>
+      </section>
+
+      <footer class="delivery-footer">
+        <span>🌱 Agro Market ULEAM</span>
+        <span>Plataforma de gestión de pedidos</span>
+      </footer>
+    </main>
 
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -33,6 +112,7 @@
     <script src="/js/modelos.js"></script>
     <script src="/js/auth.js"></script>
     <script src="/js/db.js"></script>
+
     <script>
       protegerPagina(["repartidor", "administrador"]);
 
@@ -45,84 +125,184 @@
       }
 
       async function cargar() {
-        const u = window.usuarioActual;
-        entregas =
-          u.rol === "administrador"
-            ? (await listarPedidos()).filter((p) => p.repartidor_id) // el admin ve todas las asignadas
-            : await listarEntregasRepartidor(u.uid);
-        pintar();
+        const lista = document.getElementById("lista");
+        lista.innerHTML = '<div class="delivery-loading">Actualizando entregas...</div>';
+
+        try {
+          const u = window.usuarioActual;
+
+          entregas =
+            u.rol === "administrador"
+              ? (await listarPedidos()).filter((p) => p.repartidor_id)
+              : await listarEntregasRepartidor(u.uid);
+
+          pintar();
+        } catch (err) {
+          lista.innerHTML = `
+            <div class="delivery-empty">
+              <div>⚠️</div>
+              <strong>No se pudieron cargar las entregas</strong>
+              <p>${esc(err.message)}</p>
+            </div>`;
+        }
       }
 
       function pintar() {
         const enCamino = entregas.filter((p) => p.estado === "en_camino");
-        const entregadas = entregas.filter((p) => p.estado === "entregado").slice(0, 10);
+        const entregadas = entregas
+          .filter((p) => p.estado === "entregado")
+          .slice(0, 10);
 
-        document.getElementById("titulo-activas").textContent = `En camino (${enCamino.length})`;
+        document.getElementById("contador-activas").textContent = enCamino.length;
+        document.getElementById("contador-entregadas").textContent =
+          entregas.filter((p) => p.estado === "entregado").length;
+
         document.getElementById("lista").innerHTML = enCamino.length
           ? enCamino.map(tarjeta).join("")
-          : '<p class="text-muted text-center py-4">No tienes entregas pendientes 🎉</p>';
+          : `
+            <div class="delivery-empty">
+              <div>🎉</div>
+              <strong>¡Todo al día!</strong>
+              <p>No tienes entregas pendientes en este momento.</p>
+            </div>`;
 
         document.getElementById("historial").innerHTML = entregadas.length
-          ? entregadas
-              .map(
-                (p) => `
-            <li class="list-group-item d-flex justify-content-between">
-              <span>#${esc(p.id.slice(-6).toUpperCase())} — ${esc(p.direccion_entrega)}</span>
-              <span class="text-muted">$${Number(p.total).toFixed(2)}</span>
-            </li>`,
-              )
-              .join("")
-          : '<li class="list-group-item text-muted">Aún no hay entregas completadas</li>';
+          ? entregadas.map((p) => `
+              <li class="delivery-history-item">
+                <div class="history-check">✓</div>
+                <div class="history-info">
+                  <strong>Pedido #${esc(p.id.slice(-6).toUpperCase())}</strong>
+                  <span>${esc(p.direccion_entrega || "Sin dirección registrada")}</span>
+                </div>
+                <strong class="history-price">
+                  $${Number(p.total || 0).toFixed(2)}
+                </strong>
+              </li>
+            `).join("")
+          : '<li class="delivery-history-empty">Todavía no tienes entregas completadas.</li>';
       }
 
       function tarjeta(p) {
         const cobro =
           p.forma_pago === "efectivo"
-            ? `<div class="alert alert-warning py-1 my-2">💵 Cobrar en efectivo: <strong>$${Number(p.total).toFixed(2)}</strong></div>`
-            : `<div class="alert alert-success py-1 my-2">🏦 Pagado por transferencia: no cobrar</div>`;
+            ? `
+              <div class="delivery-payment payment-cash">
+                <span>💵</span>
+                <div>
+                  <small>Cobrar al cliente</small>
+                  <strong>$${Number(p.total || 0).toFixed(2)}</strong>
+                </div>
+              </div>`
+            : `
+              <div class="delivery-payment payment-transfer">
+                <span>🏦</span>
+                <div>
+                  <small>Pago por transferencia</small>
+                  <strong>No necesitas cobrar</strong>
+                </div>
+              </div>`;
+
         const tiempo = p.tiempo_estimado_min
-          ? `<div class="small text-success">⏱ Cliente avisado: ${p.tiempo_estimado_min} min</div>`
+          ? `
+            <div class="delivery-time-notice">
+              <span>⏱</span>
+              Tiempo estimado informado: <strong>${esc(p.tiempo_estimado_min)} min</strong>
+            </div>`
           : "";
 
+        const productos = (p.detalles || []).map((d) => `
+          <li>
+            <span>${esc(d.nombre_producto)}</span>
+            <strong>${esc(d.cantidad)} ${esc(d.unidad)}</strong>
+          </li>
+        `).join("");
+
         return `
-      <div class="card mb-3">
-        <div class="card-body">
-          <div class="d-flex justify-content-between">
-            <strong>Pedido #${esc(p.id.slice(-6).toUpperCase())}</strong>
-            <span>👤 ${esc(p.cliente_nombre)}</span>
-          </div>
-          <div class="fs-5 fw-bold mt-2">📍 ${esc(p.direccion_entrega)}</div>
-          <ul class="mt-2 mb-1">
-            ${p.detalles.map((d) => `<li>${esc(d.nombre_producto)} × ${d.cantidad} ${esc(d.unidad)}</li>`).join("")}
-          </ul>
-          ${p.notas ? `<div class="small">📝 ${esc(p.notas)}</div>` : ""}
-          ${cobro}
-          ${tiempo}
-          <div class="d-flex flex-wrap gap-2 mt-3">
-            <div class="input-group input-group-sm w-auto">
-              <select id="t-${esc(p.id)}" class="form-select">
-                <option value="5">5 min</option><option value="10">10 min</option>
-                <option value="15">15 min</option><option value="20">20 min</option>
-                <option value="30">30 min</option>
-              </select>
-              <button class="btn btn-outline-success" data-accion="tiempo" data-id="${esc(p.id)}">Avisar tiempo</button>
+          <article class="delivery-order-card">
+            <div class="delivery-order-top">
+              <div>
+                <span class="delivery-order-label">PEDIDO</span>
+                <h3>#${esc(p.id.slice(-6).toUpperCase())}</h3>
+              </div>
+              <span class="delivery-status"><span></span> En camino</span>
             </div>
-            <button class="btn btn-agro btn-sm" data-accion="entregar" data-id="${esc(p.id)}">✅ Entregado</button>
-          </div>
-        </div>
-      </div>`;
+
+            <div class="delivery-customer">
+              <div class="delivery-customer-avatar">👤</div>
+              <div>
+                <small>CLIENTE</small>
+                <strong>${esc(p.cliente_nombre || "Cliente")}</strong>
+              </div>
+            </div>
+
+            <div class="delivery-address">
+              <div class="delivery-address-icon">📍</div>
+              <div>
+                <small>DIRECCIÓN DE ENTREGA</small>
+                <strong>${esc(p.direccion_entrega || "Sin dirección registrada")}</strong>
+              </div>
+            </div>
+
+            <div class="delivery-products">
+              <h4>Productos del pedido</h4>
+              <ul>${productos || "<li>Sin productos registrados</li>"}</ul>
+            </div>
+
+            ${p.notas ? `
+              <div class="delivery-notes">
+                <strong>📝 Nota del pedido:</strong>
+                <p>${esc(p.notas)}</p>
+              </div>` : ""}
+
+            ${cobro}
+            ${tiempo}
+
+            <div class="delivery-actions">
+              <div class="delivery-time-control">
+                <label for="t-${esc(p.id)}">Tiempo estimado</label>
+                <div class="delivery-time-input">
+                  <select id="t-${esc(p.id)}" class="form-select">
+                    <option value="5">5 min</option>
+                    <option value="10">10 min</option>
+                    <option value="15">15 min</option>
+                    <option value="20">20 min</option>
+                    <option value="30">30 min</option>
+                  </select>
+                  <button
+                    class="delivery-time-button"
+                    data-accion="tiempo"
+                    data-id="${esc(p.id)}"
+                  >Avisar</button>
+                </div>
+              </div>
+
+              <button
+                class="delivery-complete-button"
+                data-accion="entregar"
+                data-id="${esc(p.id)}"
+              >
+                ✓ Confirmar entrega
+              </button>
+            </div>
+          </article>`;
       }
 
       async function onClick(e) {
         const btn = e.target.closest("[data-accion]");
         if (!btn) return;
+
         const { id, accion } = btn.dataset;
         const u = window.usuarioActual;
 
         btn.disabled = true;
+
         try {
           if (accion === "tiempo") {
-            const minutos = parseInt(document.getElementById("t-" + id).value, 10);
+            const minutos = parseInt(
+              document.getElementById("t-" + id).value,
+              10
+            );
+
             await actualizarTiempoEstimado(id, minutos, u);
             mostrarToast("Tiempo estimado enviado al cliente");
           } else if (accion === "entregar") {
@@ -130,9 +310,17 @@
               btn.disabled = false;
               return;
             }
-            await cambiarEstadoPedido(id, "entregado", u, "Entregado por " + u.nombreCompleto());
-            mostrarToast("Pedido entregado");
+
+            await cambiarEstadoPedido(
+              id,
+              "entregado",
+              u,
+              "Entregado por " + u.nombreCompleto()
+            );
+
+            mostrarToast("Pedido entregado correctamente");
           }
+
           await cargar();
         } catch (err) {
           mostrarToast(err.message, "danger");

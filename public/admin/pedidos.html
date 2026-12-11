@@ -1,201 +1,790 @@
+
 <!doctype html>
 <html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Pedidos — Agro Market ULEAM</title>
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <link href="/css/style.css" rel="stylesheet" />
-  </head>
-  <body>
-    <nav class="navbar navbar-agro px-3">
-      <span class="navbar-brand">📋 Gestión de pedidos</span>
-      <div class="d-flex gap-2">
-        <button id="btn-actualizar" class="btn btn-light btn-sm">↻ Actualizar</button>
-        <a class="btn btn-light btn-sm" href="/admin/dashboard.html">Panel</a>
-        <button class="btn btn-outline-light btn-sm" onclick="cerrarSesion()">Cerrar sesión</button>
-      </div>
-    </nav>
 
-    <div class="container mt-4 mb-5">
-      <div id="filtros" class="d-flex flex-wrap gap-2 mb-3"></div>
-      <div id="lista"></div>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>Gestión de pedidos | Agro Market ULEAM</title>
+
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet">
+
+  <link href="/css/style.css" rel="stylesheet">
+</head>
+
+<body>
+
+  <!-- BARRA SUPERIOR -->
+  <nav class="navbar navbar-agro px-3 py-2">
+
+    <a class="navbar-brand" href="/admin/dashboard.html">
+      🌱 Agro Market ULEAM
+    </a>
+
+    <div class="d-flex gap-2">
+
+      <a href="/admin/dashboard.html"
+         class="btn btn-light btn-sm">
+        📊 Panel
+      </a>
+
+      <button id="btn-actualizar"
+              class="btn btn-light btn-sm">
+        ↻ Actualizar
+      </button>
+
+      <button class="btn btn-outline-light btn-sm"
+              onclick="cerrarSesion()">
+        Cerrar sesión
+      </button>
+
     </div>
 
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <script src="/js/firebase-config.js"></script>
-    <script src="/js/modelos.js"></script>
-    <script src="/js/auth.js"></script>
-    <script src="/js/db.js"></script>
-    <script>
-      protegerPagina(["administrador"]);
+  </nav>
 
-      let pedidos = [];
-      let repartidores = [];
-      let filtro = "todos";
+  <!-- CONTENIDO -->
+  <main class="orders-page">
 
-      async function iniciarPagina() {
-        repartidores = await listarUsuariosPorRol("repartidor");
-        document.getElementById("btn-actualizar").addEventListener("click", cargar);
-        document.getElementById("filtros").addEventListener("click", onClickFiltro);
-        document.getElementById("lista").addEventListener("click", onClickAccion);
-        await cargar();
-      }
+    <!-- ENCABEZADO -->
+    <section class="orders-header">
 
-      async function cargar() {
-        pedidos = await listarPedidos();
-        pintarFiltros();
-        pintarLista();
-      }
+      <div>
+        <h2>Gestión de pedidos 📋</h2>
 
-      // ── Filtros por estado ──
-      function pintarFiltros() {
-        const opciones = [
-          ["todos", "Todos"],
-          ...Object.entries(ETIQUETAS_ESTADO).map(([clave, e]) => [clave, e.texto]),
-        ];
-        document.getElementById("filtros").innerHTML = opciones
-          .map(([clave, texto]) => {
-            const n =
-              clave === "todos" ? pedidos.length : pedidos.filter((p) => p.estado === clave).length;
-            return `<button class="btn btn-sm ${clave === filtro ? "btn-agro" : "btn-outline-success"}"
-                  data-filtro="${clave}">${texto} (${n})</button>`;
-          })
-          .join("");
-      }
+        <p>
+          Supervisa las compras, pagos y entregas de tus clientes.
+        </p>
+      </div>
 
-      function onClickFiltro(e) {
-        const btn = e.target.closest("[data-filtro]");
-        if (!btn) return;
-        filtro = btn.dataset.filtro;
-        pintarFiltros();
-        pintarLista();
-      }
+      <span class="badge text-bg-success px-3 py-2">
+        ● Administración
+      </span>
 
-      // ── Lista de pedidos ──
-      function pintarLista() {
-        const lista = pedidos.filter((p) => filtro === "todos" || p.estado === filtro);
-        document.getElementById("lista").innerHTML = lista.length
-          ? lista.map(tarjetaPedido).join("")
-          : '<p class="text-muted text-center py-5">No hay pedidos en este estado.</p>';
-      }
+    </section>
 
-      function htmlDetalles(p) {
-        return p.detalles
-          .map(
-            (d) =>
-              `<li>${esc(d.nombre_producto)} × ${d.cantidad} ${esc(d.unidad)} — $${Number(d.subtotal).toFixed(2)}</li>`,
-          )
-          .join("");
-      }
+    <!-- ESTADÍSTICAS -->
+    <section class="row g-3">
 
-      function htmlHistorial(p) {
-        return (p.historial || [])
-          .map((h) => {
-            const texto = ETIQUETAS_ESTADO[h.estado_nuevo]?.texto || h.estado_nuevo;
-            return `<li>${esc(new Date(h.fecha).toLocaleString("es-EC"))} — <strong>${esc(texto)}</strong>${h.nota ? " · " + esc(h.nota) : ""}</li>`;
-          })
-          .join("");
-      }
+      <div class="col-6 col-lg-3">
+        <div class="orders-stat">
 
-      function htmlAcciones(p) {
-        const siguientes = transicionesDisponibles(p); // ← patrón State
-        if (siguientes.length === 0) {
-          return '<span class="text-muted small">Estado final: no admite más cambios</span>';
-        }
-        const selector = siguientes.includes("en_camino")
-          ? `<select id="rep-${esc(p.id)}" class="form-select form-select-sm d-inline-block w-auto">
-             <option value="">Repartidor...</option>
-             ${repartidores.map((r) => `<option value="${esc(r.uid)}">${esc(r.nombre)} ${esc(r.apellido)}</option>`).join("")}
-           </select>`
-          : "";
-        const botones = siguientes
-          .map((estado) =>
-            estado === "cancelado"
-              ? `<button class="btn btn-sm btn-outline-danger" data-id="${esc(p.id)}" data-estado="cancelado">Cancelar pedido</button>`
-              : `<button class="btn btn-sm btn-agro" data-id="${esc(p.id)}" data-estado="${estado}">→ ${esc(ETIQUETAS_ESTADO[estado].texto)}</button>`,
-          )
-          .join(" ");
-        const pista =
-          p.tipo === "delivery" && !siguientes.includes("en_camino")
-            ? '<div class="small text-muted mt-1">🛵 El repartidor se asigna cuando el pedido está "En preparación"</div>'
-            : "";
-        return `<div class="d-flex flex-wrap gap-2 align-items-center">${selector}${botones}</div>${pista}`;
-      }
-
-      function tarjetaPedido(p) {
-        const e = ETIQUETAS_ESTADO[p.estado] || { texto: p.estado, clase: "bg-secondary" };
-        const fecha = p.created_at ? p.created_at.toDate().toLocaleString("es-EC") : "";
-        const comprobante =
-          p.forma_pago === "transferencia" && p.comprobante_url
-            ? `<a href="${esc(p.comprobante_url)}" target="_blank" rel="noopener">Ver comprobante</a>`
-            : "";
-        return `
-      <div class="card mb-3">
-        <div class="card-body">
-          <div class="d-flex justify-content-between flex-wrap gap-2">
-            <div>
-              <strong>Pedido #${esc(p.id.slice(-6).toUpperCase())}</strong>
-              <small class="text-muted ms-2">${esc(fecha)}</small>
-              <div>👤 ${esc(p.cliente_nombre)}</div>
-            </div>
-            <span class="badge ${e.clase} align-self-start">${esc(e.texto)}</span>
+          <div class="d-flex justify-content-between">
+            <span class="orders-stat-label">Total pedidos</span>
+            <span class="orders-stat-icon">📋</span>
           </div>
-          <ul class="mt-2 mb-2">${htmlDetalles(p)}</ul>
-          <div class="small text-muted">
-            ${p.tipo === "delivery" ? "🛵" : "🏪"} ${esc(p.direccion_entrega)} ·
-            ${p.forma_pago === "efectivo" ? "💵 Efectivo" : "🏦 Transferencia"} ${comprobante}
-          </div>
-          ${p.notas ? `<div class="small mt-1">📝 ${esc(p.notas)}</div>` : ""}
-          ${p.repartidor_nombre ? `<div class="small mt-1">🛵 Repartidor: ${esc(p.repartidor_nombre)}</div>` : ""}
-          <div class="fw-bold mt-2">Total: $${Number(p.total).toFixed(2)}
-            <span class="fw-normal text-muted">(envío $${Number(p.tarifa_envio).toFixed(2)})</span>
-          </div>
-          <div class="mt-3">${htmlAcciones(p)}</div>
-          <details class="mt-2">
-            <summary class="small text-muted">Historial</summary>
-            <ul class="small mb-0">${htmlHistorial(p)}</ul>
-          </details>
+
+          <strong id="stat-total" class="orders-stat-value">0</strong>
+
         </div>
-      </div>`;
+      </div>
+
+      <div class="col-6 col-lg-3">
+        <div class="orders-stat">
+
+          <div class="d-flex justify-content-between">
+            <span class="orders-stat-label">Pendientes</span>
+            <span class="orders-stat-icon">⏳</span>
+          </div>
+
+          <strong id="stat-pendientes" class="orders-stat-value">0</strong>
+
+        </div>
+      </div>
+
+      <div class="col-6 col-lg-3">
+        <div class="orders-stat">
+
+          <div class="d-flex justify-content-between">
+            <span class="orders-stat-label">En preparación</span>
+            <span class="orders-stat-icon">📦</span>
+          </div>
+
+          <strong id="stat-preparacion" class="orders-stat-value">0</strong>
+
+        </div>
+      </div>
+
+      <div class="col-6 col-lg-3">
+        <div class="orders-stat">
+
+          <div class="d-flex justify-content-between">
+            <span class="orders-stat-label">En camino</span>
+            <span class="orders-stat-icon">🚚</span>
+          </div>
+
+          <strong id="stat-camino" class="orders-stat-value">0</strong>
+
+        </div>
+      </div>
+
+    </section>
+
+    <!-- BUSCADOR Y FILTROS -->
+    <section class="orders-toolbar">
+
+      <label for="buscar-pedido"
+             class="form-label fw-bold small">
+        Buscar pedidos
+      </label>
+
+      <input
+        id="buscar-pedido"
+        type="search"
+        class="form-control orders-search"
+        placeholder="🔍 Número de pedido o nombre del cliente...">
+
+      <div class="orders-filters" id="filtros"></div>
+
+    </section>
+
+    <!-- ENCABEZADO DE LISTA -->
+    <section class="orders-list-header">
+
+      <div>
+        <h5>Pedidos registrados</h5>
+        <span class="orders-count" id="contador-resultados">
+          Cargando...
+        </span>
+      </div>
+
+      <span class="small text-muted">
+        Ordenados del más reciente al más antiguo
+      </span>
+
+    </section>
+
+    <!-- LISTA -->
+    <section id="lista">
+
+      <div class="orders-loading">
+        <div class="spinner-border text-success"></div>
+        <p class="mt-2 mb-0">Cargando pedidos...</p>
+      </div>
+
+    </section>
+
+    <!-- PIE -->
+    <footer class="text-center text-muted mt-5 py-3">
+      <small>
+        © Agro Market ULEAM · Gestión de pedidos
+      </small>
+    </footer>
+
+  </main>
+
+  <!-- FIREBASE -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script src="/js/firebase-config.js"></script>
+  <script src="/js/modelos.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/db.js"></script>
+
+  <script>
+
+    protegerPagina(["administrador"]);
+
+    let pedidos = [];
+    let repartidores = [];
+    let filtro = "todos";
+
+    // INICIAR MÓDULO
+    async function iniciarPagina() {
+
+      document.getElementById("btn-actualizar")
+        .addEventListener("click", cargar);
+
+      document.getElementById("filtros")
+        .addEventListener("click", onClickFiltro);
+
+      document.getElementById("lista")
+        .addEventListener("click", onClickAccion);
+
+      document.getElementById("buscar-pedido")
+        .addEventListener("input", pintarLista);
+
+      try {
+
+        repartidores = await listarUsuariosPorRol("repartidor");
+
+        await cargar();
+
+      } catch (error) {
+
+        console.error(error);
+
+        mostrarToast(
+          "No se pudieron inicializar los pedidos.",
+          "danger"
+        );
+
       }
 
-      // ── Acciones: cambiar de estado ──
-      async function onClickAccion(e) {
-        const btn = e.target.closest("[data-estado]");
-        if (!btn) return;
-        const { id, estado } = btn.dataset;
-        const extra = {};
-        let nota = "";
+    }
 
-        if (estado === "cancelado") {
-          const motivo = prompt("Motivo de la cancelación (el stock se devolverá):");
-          if (motivo === null) return; // el admin se arrepintió
-          nota = motivo.trim();
-        }
-        if (estado === "en_camino") {
-          const uid = document.getElementById("rep-" + id).value;
-          const rep = repartidores.find((r) => r.uid === uid);
-          if (!rep) return mostrarToast("Selecciona un repartidor", "warning");
-          extra.repartidor_id = rep.uid;
-          extra.repartidor_nombre = rep.nombre + " " + rep.apellido;
-        }
+    // CARGAR PEDIDOS
+    async function cargar() {
 
-        btn.disabled = true;
-        try {
-          await cambiarEstadoPedido(id, estado, window.usuarioActual, nota, extra);
-          mostrarToast("Estado actualizado");
-          await cargar();
-        } catch (err) {
-          mostrarToast(err.message, "danger");
-          btn.disabled = false;
-        }
+      const btn = document.getElementById("btn-actualizar");
+
+      btn.disabled = true;
+      btn.textContent = "Cargando...";
+
+      try {
+
+        pedidos = await listarPedidos();
+
+        actualizarEstadisticas();
+        pintarFiltros();
+        pintarLista();
+
+      } catch (error) {
+
+        console.error(error);
+
+        mostrarToast(
+          "Error al consultar los pedidos.",
+          "danger"
+        );
+
+      } finally {
+
+        btn.disabled = false;
+        btn.textContent = "↻ Actualizar";
+
       }
-    </script>
-  </body>
+
+    }
+
+    // ESTADÍSTICAS
+    function actualizarEstadisticas() {
+
+      const contar = estado =>
+        pedidos.filter(p => p.estado === estado).length;
+
+      document.getElementById("stat-total").textContent =
+        pedidos.length;
+
+      document.getElementById("stat-pendientes").textContent =
+        contar("pendiente");
+
+      document.getElementById("stat-preparacion").textContent =
+        contar("en_preparacion");
+
+      document.getElementById("stat-camino").textContent =
+        contar("en_camino");
+
+    }
+
+    // FILTROS
+    function pintarFiltros() {
+
+      const opciones = [
+        ["todos", "Todos"],
+        ...Object.entries(ETIQUETAS_ESTADO)
+          .map(([clave, estado]) => [clave, estado.texto])
+      ];
+
+      document.getElementById("filtros").innerHTML =
+        opciones.map(([clave, texto]) => {
+
+          const cantidad = clave === "todos"
+            ? pedidos.length
+            : pedidos.filter(p => p.estado === clave).length;
+
+          return `
+            <button
+              class="btn btn-sm btn-outline-success ${
+                filtro === clave ? "orders-filter-active" : ""
+              }"
+              data-filtro="${esc(clave)}">
+
+              ${esc(texto)}
+              (${cantidad})
+
+            </button>
+          `;
+
+        }).join("");
+
+    }
+
+    function onClickFiltro(e) {
+
+      const btn = e.target.closest("[data-filtro]");
+
+      if (!btn) return;
+
+      filtro = btn.dataset.filtro;
+
+      pintarFiltros();
+      pintarLista();
+
+    }
+
+    // BUSCADOR Y LISTADO
+    function pintarLista() {
+
+      const texto = document.getElementById(
+        "buscar-pedido"
+      ).value.trim().toLowerCase();
+
+      const lista = pedidos.filter(p => {
+
+        const coincideEstado =
+          filtro === "todos" || p.estado === filtro;
+
+        const coincideTexto =
+          String(p.id || "").toLowerCase().includes(texto) ||
+          String(p.cliente_nombre || "").toLowerCase().includes(texto);
+
+        return coincideEstado && coincideTexto;
+
+      });
+
+      document.getElementById("contador-resultados").textContent =
+        `${lista.length} de ${pedidos.length} pedidos`;
+
+      document.getElementById("lista").innerHTML = lista.length
+        ? lista.map(tarjetaPedido).join("")
+        : `
+          <div class="orders-empty">
+
+            <div class="orders-empty-icon">📭</div>
+
+            <h5 class="fw-bold">No hay pedidos disponibles</h5>
+
+            <p class="small mb-0">
+              Prueba con otro filtro o término de búsqueda.
+            </p>
+
+          </div>
+        `;
+
+    }
+
+    // FECHA SEGURA
+    function obtenerFecha(p) {
+
+      if (!p.created_at) return "Fecha no disponible";
+
+      const fecha = p.created_at.toDate
+        ? p.created_at.toDate()
+        : new Date(p.created_at);
+
+      return Number.isNaN(fecha.getTime())
+        ? "Fecha no disponible"
+        : fecha.toLocaleString("es-EC");
+
+    }
+
+    // DETALLES
+    function htmlDetalles(p) {
+
+      return (p.detalles || []).map(d => `
+
+        <li>
+
+          <span>
+            ${esc(d.nombre_producto)}
+            × ${esc(d.cantidad)} ${esc(d.unidad)}
+          </span>
+
+          <strong>
+            $${Number(d.subtotal || 0).toFixed(2)}
+          </strong>
+
+        </li>
+
+      `).join("");
+
+    }
+
+    // HISTORIAL
+    function htmlHistorial(p) {
+
+      const historial = p.historial || [];
+
+      if (!historial.length) {
+        return "<li>Sin movimientos registrados.</li>";
+      }
+
+      return historial.map(h => {
+
+        const texto =
+          ETIQUETAS_ESTADO[h.estado_nuevo]?.texto ||
+          h.estado_nuevo || "Actualización";
+
+        const fecha = h.fecha
+          ? new Date(h.fecha).toLocaleString("es-EC")
+          : "Fecha no disponible";
+
+        return `
+          <li>
+            ${esc(fecha)}
+            — <strong>${esc(texto)}</strong>
+            ${h.nota ? " · " + esc(h.nota) : ""}
+          </li>
+        `;
+
+      }).join("");
+
+    }
+
+    // ACCIONES SEGÚN ESTADO
+    function htmlAcciones(p) {
+
+      const siguientes = transicionesDisponibles(p);
+
+      if (!siguientes.length) {
+
+        return `
+          <span class="small text-muted">
+            ✓ Este pedido ha llegado a un estado final.
+          </span>
+        `;
+
+      }
+
+      const selector = siguientes.includes("en_camino")
+        ? `
+          <select
+            id="rep-${esc(p.id)}"
+            class="form-select form-select-sm">
+
+            <option value="">Seleccionar repartidor</option>
+
+            ${repartidores.map(r => `
+              <option value="${esc(r.uid)}">
+                ${esc(r.nombre)} ${esc(r.apellido)}
+              </option>
+            `).join("")}
+
+          </select>
+        `
+        : "";
+
+      const botones = siguientes.map(estado => {
+
+        const cancelar = estado === "cancelado";
+
+        return `
+          <button
+            class="btn btn-sm ${
+              cancelar
+                ? "btn-outline-danger"
+                : "btn-agro"
+            }"
+            data-id="${esc(p.id)}"
+            data-estado="${esc(estado)}">
+
+            ${cancelar
+              ? "✕ Cancelar pedido"
+              : "→ " + esc(ETIQUETAS_ESTADO[estado].texto)
+            }
+
+          </button>
+        `;
+
+      }).join("");
+
+      return `
+        <div class="orders-actions">
+          ${selector}
+          ${botones}
+        </div>
+      `;
+
+    }
+
+    // TARJETA DEL PEDIDO
+    function tarjetaPedido(p) {
+
+      const estado = ETIQUETAS_ESTADO[p.estado] || {
+        texto: p.estado || "Desconocido",
+        clase: "bg-secondary"
+      };
+
+      const comprobanteValido =
+        typeof p.comprobante_url === "string" &&
+        /^https:\/\//i.test(p.comprobante_url);
+
+      const comprobante =
+        p.forma_pago === "transferencia" &&
+        comprobanteValido
+          ? `
+            <a
+              class="orders-payment-link"
+              href="${esc(p.comprobante_url)}"
+              target="_blank"
+              rel="noopener noreferrer">
+
+              Ver comprobante ↗
+
+            </a>
+          `
+          : "";
+
+      const pago = p.forma_pago === "efectivo"
+        ? "💵 Efectivo"
+        : "🏦 Transferencia";
+
+      const entrega = p.tipo === "delivery"
+        ? "🛵 Delivery"
+        : "🏪 Retiro";
+
+      return `
+
+        <article class="orders-card">
+
+          <!-- ENCABEZADO -->
+          <div class="orders-card-top">
+
+            <div>
+
+              <div class="orders-id">
+                Pedido #${esc(p.id.slice(-6).toUpperCase())}
+              </div>
+
+              <span class="orders-date">
+                ${esc(obtenerFecha(p))}
+              </span>
+
+              <div class="orders-client">
+                👤 ${esc(p.cliente_nombre)}
+              </div>
+
+            </div>
+
+            <span class="badge ${estado.clase}">
+              ${esc(estado.texto)}
+            </span>
+
+          </div>
+
+          <!-- CUERPO -->
+          <div class="orders-card-body">
+
+            <div class="row g-3">
+
+              <!-- PRODUCTOS -->
+              <div class="col-12 col-lg-6">
+
+                <div class="orders-detail-title">
+                  Productos solicitados
+                </div>
+
+                <ul class="orders-products">
+                  ${htmlDetalles(p)}
+                </ul>
+
+              </div>
+
+              <!-- INFORMACIÓN -->
+              <div class="col-12 col-lg-6">
+
+                <div class="row g-2">
+
+                  <div class="col-12">
+                    <div class="orders-info">
+
+                      <div class="orders-info-label">
+                        Dirección / entrega
+                      </div>
+
+                      <div class="orders-info-value">
+                        ${esc(entrega)}
+                        <br>
+                        ${esc(p.direccion_entrega)}
+                      </div>
+
+                    </div>
+                  </div>
+
+                  <div class="col-6">
+                    <div class="orders-info">
+
+                      <div class="orders-info-label">
+                        Forma de pago
+                      </div>
+
+                      <div class="orders-info-value">
+                        ${pago}
+                        <br>
+                        ${comprobante}
+                      </div>
+
+                    </div>
+                  </div>
+
+                  <div class="col-6">
+                    <div class="orders-info">
+
+                      <div class="orders-info-label">
+                        Envío
+                      </div>
+
+                      <div class="orders-info-value">
+                        $${Number(p.tarifa_envio || 0).toFixed(2)}
+                      </div>
+
+                    </div>
+                  </div>
+
+                </div>
+
+              </div>
+
+            </div>
+
+            ${p.notas ? `
+              <div class="mt-3 small">
+                📝 <strong>Notas:</strong> ${esc(p.notas)}
+              </div>
+            ` : ""}
+
+            ${p.repartidor_nombre ? `
+              <div class="mt-2 small text-success">
+                🚚 <strong>Repartidor:</strong>
+                ${esc(p.repartidor_nombre)}
+              </div>
+            ` : ""}
+
+            <!-- TOTAL -->
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+
+              <span class="small text-muted">
+                Importe total del pedido
+              </span>
+
+              <span class="orders-total">
+                $${Number(p.total || 0).toFixed(2)}
+              </span>
+
+            </div>
+
+            <!-- ACCIONES -->
+            ${htmlAcciones(p)}
+
+          </div>
+
+          <!-- HISTORIAL -->
+          <details class="orders-history">
+
+            <summary>
+              🕘 Consultar historial del pedido
+            </summary>
+
+            <ul>
+              ${htmlHistorial(p)}
+            </ul>
+
+          </details>
+
+        </article>
+
+      `;
+
+    }
+
+    // CAMBIAR ESTADO
+    async function onClickAccion(e) {
+
+      const btn = e.target.closest("[data-estado]");
+
+      if (!btn) return;
+
+      const { id, estado } = btn.dataset;
+
+      const extra = {};
+      let nota = "";
+
+      if (estado === "cancelado") {
+
+        const motivo = prompt(
+          "Motivo de cancelación. El stock será devuelto:"
+        );
+
+        if (motivo === null) return;
+
+        nota = motivo.trim();
+
+        if (!nota) {
+          return mostrarToast(
+            "Escribe el motivo de cancelación.",
+            "warning"
+          );
+        }
+
+      }
+
+      if (estado === "en_camino") {
+
+        const selector = document.getElementById("rep-" + id);
+
+        const uid = selector?.value;
+
+        const repartidor = repartidores.find(
+          r => r.uid === uid
+        );
+
+        if (!repartidor) {
+
+          return mostrarToast(
+            "Selecciona un repartidor antes de continuar.",
+            "warning"
+          );
+
+        }
+
+        extra.repartidor_id = repartidor.uid;
+
+        extra.repartidor_nombre =
+          repartidor.nombre + " " + repartidor.apellido;
+
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Actualizando...";
+
+      try {
+
+        await cambiarEstadoPedido(
+          id,
+          estado,
+          window.usuarioActual,
+          nota,
+          extra
+        );
+
+        mostrarToast(
+          "Pedido actualizado correctamente.",
+          "success"
+        );
+
+        await cargar();
+
+      } catch (error) {
+
+        console.error(error);
+
+        mostrarToast(
+          error.message || "No se pudo actualizar el pedido.",
+          "danger"
+        );
+
+        btn.disabled = false;
+
+      }
+
+    }
+
+  </script>
+
+</body>
 </html>

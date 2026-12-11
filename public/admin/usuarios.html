@@ -1,207 +1,811 @@
+
 <!doctype html>
 <html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Usuarios — Agro Market ULEAM</title>
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <link href="/css/style.css" rel="stylesheet" />
-  </head>
-  <body>
-    <nav class="navbar navbar-agro px-3">
-      <span class="navbar-brand">👥 Usuarios</span>
-      <div class="d-flex gap-2">
-        <a class="btn btn-light btn-sm" href="/admin/dashboard.html">Panel</a>
-        <button class="btn btn-outline-light btn-sm" onclick="cerrarSesion()">Cerrar sesión</button>
-      </div>
-    </nav>
 
-    <div class="container mt-4 mb-5">
-      <div class="card p-3 mb-4">
-        <h5>Nuevo usuario</h5>
-        <div class="row g-2">
-          <div class="col-md-3">
-            <input id="u-nombre" class="form-control" placeholder="Nombre" />
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>Gestión de usuarios | Agro Market ULEAM</title>
+
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet">
+
+  <link href="/css/style.css" rel="stylesheet">
+</head>
+
+<body>
+
+  <!-- BARRA SUPERIOR -->
+  <nav class="navbar navbar-agro px-3 py-2">
+
+    <a class="navbar-brand" href="/admin/dashboard.html">
+      🌱 Agro Market ULEAM
+    </a>
+
+    <div class="d-flex gap-2">
+
+      <a href="/admin/dashboard.html"
+         class="btn btn-light btn-sm">
+        📊 Panel
+      </a>
+
+      <button id="btn-actualizar"
+              class="btn btn-light btn-sm">
+        ↻ Actualizar
+      </button>
+
+      <button class="btn btn-outline-light btn-sm"
+              onclick="cerrarSesion()">
+        Cerrar sesión
+      </button>
+
+    </div>
+
+  </nav>
+
+  <main class="users-page">
+
+    <!-- ENCABEZADO -->
+    <section class="users-header">
+
+      <div>
+        <h2>Gestión de usuarios 👥</h2>
+
+        <p>
+          Administra las cuentas, roles y permisos de Agro Market.
+        </p>
+      </div>
+
+      <span class="badge text-bg-success px-3 py-2">
+        ● Administración
+      </span>
+
+    </section>
+
+    <!-- ESTADÍSTICAS -->
+    <section class="row g-3 mb-4">
+
+      <div class="col-6 col-lg-3">
+        <div class="users-stat">
+
+          <div class="d-flex justify-content-between">
+            <span class="users-stat-label">Total usuarios</span>
+            <span class="users-stat-icon">👥</span>
           </div>
-          <div class="col-md-3">
-            <input id="u-apellido" class="form-control" placeholder="Apellido" />
+
+          <strong id="stat-total" class="users-stat-value">0</strong>
+
+        </div>
+      </div>
+
+      <div class="col-6 col-lg-3">
+        <div class="users-stat">
+
+          <div class="d-flex justify-content-between">
+            <span class="users-stat-label">Clientes</span>
+            <span class="users-stat-icon">🛍️</span>
           </div>
-          <div class="col-md-6">
+
+          <strong id="stat-clientes" class="users-stat-value">0</strong>
+
+        </div>
+      </div>
+
+      <div class="col-6 col-lg-3">
+        <div class="users-stat">
+
+          <div class="d-flex justify-content-between">
+            <span class="users-stat-label">Repartidores</span>
+            <span class="users-stat-icon">🚚</span>
+          </div>
+
+          <strong id="stat-repartidores" class="users-stat-value">0</strong>
+
+        </div>
+      </div>
+
+      <div class="col-6 col-lg-3">
+        <div class="users-stat">
+
+          <div class="d-flex justify-content-between">
+            <span class="users-stat-label">Administradores</span>
+            <span class="users-stat-icon">🛡️</span>
+          </div>
+
+          <strong id="stat-admins" class="users-stat-value">0</strong>
+
+        </div>
+      </div>
+
+    </section>
+
+    <!-- FORMULARIO -->
+    <section class="users-form-card mb-4">
+
+      <div class="users-form-header">
+
+        <h5>➕ Registrar nuevo usuario</h5>
+
+        <small class="text-muted">
+          Crea una cuenta y asigna el rol correspondiente.
+        </small>
+
+      </div>
+
+      <div class="users-form-body">
+
+        <div class="row g-3">
+
+          <div class="col-12 col-md-6">
+
+            <label class="users-label" for="u-nombre">
+              Nombre *
+            </label>
+
+            <input
+              id="u-nombre"
+              class="form-control"
+              placeholder="Ingresa el nombre"
+              maxlength="60">
+
+          </div>
+
+          <div class="col-12 col-md-6">
+
+            <label class="users-label" for="u-apellido">
+              Apellido *
+            </label>
+
+            <input
+              id="u-apellido"
+              class="form-control"
+              placeholder="Ingresa el apellido"
+              maxlength="60">
+
+          </div>
+
+          <div class="col-12 col-md-6">
+
+            <label class="users-label" for="u-correo">
+              Correo institucional *
+            </label>
+
             <input
               id="u-correo"
               type="email"
               class="form-control"
-              placeholder="correo@live.uleam.edu.ec"
-            />
+              placeholder="correo@live.uleam.edu.ec">
+
           </div>
-          <div class="col-md-4">
+
+          <div class="col-12 col-md-6">
+
+            <label class="users-label" for="u-clave">
+              Contraseña temporal *
+            </label>
+
             <input
               id="u-clave"
-              type="text"
+              type="password"
               class="form-control"
-              placeholder="Contraseña temporal (mín. 6)"
-            />
+              placeholder="Mínimo 6 caracteres"
+              autocomplete="new-password">
+
           </div>
-          <div class="col-md-4">
+
+          <div class="col-12 col-md-6">
+
+            <label class="users-label" for="u-rol">
+              Rol del usuario *
+            </label>
+
             <select id="u-rol" class="form-select">
-              <option value="repartidor">Repartidor</option>
-              <option value="administrador">Administrador</option>
-              <option value="cliente">Cliente</option>
+
+              <option value="repartidor">🚚 Repartidor</option>
+              <option value="administrador">🛡️ Administrador</option>
+              <option value="cliente">🛍️ Cliente</option>
+
             </select>
+
           </div>
-          <div class="col-md-4">
-            <button id="btn-crear" class="btn btn-agro w-100">Crear usuario</button>
+
+          <div class="col-12 col-md-6 d-flex align-items-end">
+
+            <button
+              id="btn-crear"
+              class="btn btn-agro w-100">
+
+              + Crear usuario
+
+            </button>
+
           </div>
+
         </div>
+
+        <div class="alert alert-info mt-3 mb-0 small">
+          <strong>Importante:</strong> utiliza correos institucionales
+          de la ULEAM y una contraseña temporal segura.
+        </div>
+
       </div>
 
+    </section>
+
+    <!-- TABLA DE USUARIOS -->
+    <section class="users-table-card">
+
+      <div class="users-table-header">
+
+        <h5>Directorio de usuarios</h5>
+
+        <small class="text-muted">
+          Consulta y administra las cuentas registradas.
+        </small>
+
+      </div>
+
+      <!-- FILTROS -->
+      <div class="users-toolbar">
+
+        <input
+          id="buscar"
+          type="search"
+          class="form-control"
+          placeholder="🔍 Buscar por nombre o correo...">
+
+        <select id="filtro-rol" class="form-select">
+
+          <option value="">Todos los roles</option>
+          <option value="cliente">Clientes</option>
+          <option value="repartidor">Repartidores</option>
+          <option value="administrador">Administradores</option>
+
+        </select>
+
+        <select id="filtro-estado" class="form-select">
+
+          <option value="">Todos los estados</option>
+          <option value="activo">Activos</option>
+          <option value="inactivo">Desactivados</option>
+
+        </select>
+
+      </div>
+
+      <!-- TABLA -->
       <div class="table-responsive">
-        <table class="table table-hover align-middle bg-white">
+
+        <table class="table table-hover align-middle">
+
           <thead>
             <tr>
-              <th>Nombre</th>
-              <th>Correo</th>
+              <th>Usuario</th>
+              <th>Correo electrónico</th>
               <th>Rol</th>
               <th>Estado</th>
               <th>Acciones</th>
             </tr>
           </thead>
-          <tbody id="tabla"></tbody>
+
+          <tbody id="tabla">
+
+            <tr>
+              <td colspan="5" class="users-empty">
+                Cargando usuarios...
+              </td>
+            </tr>
+
+          </tbody>
+
         </table>
+
       </div>
-    </div>
 
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <script src="/js/firebase-config.js"></script>
-    <script src="/js/modelos.js"></script>
-    <script src="/js/auth.js"></script>
-    <script src="/js/db.js"></script>
-    <script>
-      protegerPagina(["administrador"]);
+      <div class="users-footer">
 
-      let usuarios = [];
-      const ROLES = {
-        cliente: "Cliente",
-        repartidor: "Repartidor",
-        administrador: "Administrador",
-      };
+        <span id="contador">
+          0 usuarios encontrados
+        </span>
 
-      async function iniciarPagina() {
-        document.getElementById("btn-crear").addEventListener("click", crear);
-        document.getElementById("tabla").addEventListener("click", onClickTabla);
-        document.getElementById("tabla").addEventListener("change", onCambioRol);
-        await cargar();
-      }
+        <span>
+          Agro Market ULEAM
+        </span>
 
-      async function cargar() {
+      </div>
+
+    </section>
+
+    <footer class="text-center text-muted mt-4 py-3">
+      <small>
+        © Agro Market ULEAM · Administración de usuarios
+      </small>
+    </footer>
+
+  </main>
+
+  <!-- FIREBASE -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script src="/js/firebase-config.js"></script>
+  <script src="/js/modelos.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/db.js"></script>
+
+  <script>
+
+    protegerPagina(["administrador"]);
+
+    let usuarios = [];
+
+    const ROLES = {
+      cliente: "Cliente",
+      repartidor: "Repartidor",
+      administrador: "Administrador"
+    };
+
+    // INICIAR
+    async function iniciarPagina() {
+
+      document.getElementById("btn-crear")
+        .addEventListener("click", crear);
+
+      document.getElementById("btn-actualizar")
+        .addEventListener("click", cargar);
+
+      document.getElementById("tabla")
+        .addEventListener("click", onClickTabla);
+
+      document.getElementById("tabla")
+        .addEventListener("change", onCambioRol);
+
+      document.getElementById("buscar")
+        .addEventListener("input", pintar);
+
+      document.getElementById("filtro-rol")
+        .addEventListener("change", pintar);
+
+      document.getElementById("filtro-estado")
+        .addEventListener("change", pintar);
+
+      await cargar();
+
+    }
+
+    // CARGAR USUARIOS
+    async function cargar() {
+
+      const btn = document.getElementById("btn-actualizar");
+
+      btn.disabled = true;
+      btn.textContent = "Cargando...";
+
+      try {
+
         usuarios = await listarUsuarios();
+
+        actualizarEstadisticas();
         pintar();
+
+      } catch (err) {
+
+        console.error(err);
+
+        mostrarToast(
+          "No se pudieron cargar los usuarios.",
+          "danger"
+        );
+
+      } finally {
+
+        btn.disabled = false;
+        btn.textContent = "↻ Actualizar";
+
       }
 
-      function pintar() {
-        const yo = window.usuarioActual.uid;
-        document.getElementById("tabla").innerHTML = usuarios
-          .map((u) => {
-            const activo = u.activo !== false;
-            const esYo = u.uid === yo;
-            return `
-        <tr>
-          <td>${esc(u.nombre)} ${esc(u.apellido)} ${esYo ? '<span class="badge bg-secondary">tú</span>' : ""}</td>
-          <td>${esc(u.correo)}</td>
-          <td>
-            <select class="form-select form-select-sm w-auto" data-rol="${esc(u.uid)}" ${esYo ? "disabled" : ""}>
-              ${Object.entries(ROLES)
-                .map(
-                  ([k, t]) => `<option value="${k}" ${u.rol === k ? "selected" : ""}>${t}</option>`,
-                )
-                .join("")}
-            </select>
-          </td>
-          <td><span class="badge ${activo ? "bg-success" : "bg-secondary"}">${activo ? "Activo" : "Desactivado"}</span></td>
-          <td>
-            <button class="btn btn-sm ${activo ? "btn-outline-danger" : "btn-outline-success"}"
-                    data-toggle="${esc(u.uid)}" ${esYo ? "disabled" : ""}>
-              ${activo ? "Desactivar" : "Activar"}
-            </button>
-          </td>
-        </tr>`;
-          })
-          .join("");
-      }
+    }
 
-      async function crear() {
-        const nombre = document.getElementById("u-nombre").value.trim();
-        const apellido = document.getElementById("u-apellido").value.trim();
-        const correo = document.getElementById("u-correo").value.trim();
-        const clave = document.getElementById("u-clave").value;
-        const rol = document.getElementById("u-rol").value;
+    // ESTADÍSTICAS
+    function actualizarEstadisticas() {
 
-        if (!nombre || !apellido || !correo || !clave) {
-          return mostrarToast("Completa todos los campos", "warning");
-        }
-        if (!esCorreoUleam(correo)) {
-          return mostrarToast("El correo debe ser institucional de la ULEAM", "warning");
-        }
-        if (clave.length < 6) {
-          return mostrarToast("La contraseña debe tener al menos 6 caracteres", "warning");
-        }
+      document.getElementById("stat-total").textContent =
+        usuarios.length;
 
-        const btn = document.getElementById("btn-crear");
-        btn.disabled = true;
-        try {
-          await crearUsuarioComoAdmin({ nombre, apellido, correo, clave, rol });
-          ["u-nombre", "u-apellido", "u-correo", "u-clave"].forEach(
-            (id) => (document.getElementById(id).value = ""),
-          );
-          mostrarToast("Usuario creado. Tu sesión sigue activa.");
-          await cargar();
-        } catch (err) {
-          const mensajes = {
-            "auth/email-already-in-use": "Ese correo ya está registrado",
-            "auth/invalid-email": "Correo inválido",
-            "auth/weak-password": "Contraseña demasiado débil",
-          };
-          mostrarToast(mensajes[err.code] || err.message, "danger");
-        } finally {
-          btn.disabled = false;
-        }
-      }
+      document.getElementById("stat-clientes").textContent =
+        usuarios.filter(u => u.rol === "cliente").length;
 
-      async function onClickTabla(e) {
-        const btn = e.target.closest("[data-toggle]");
-        if (!btn) return;
-        const u = usuarios.find((x) => x.uid === btn.dataset.toggle);
+      document.getElementById("stat-repartidores").textContent =
+        usuarios.filter(u => u.rol === "repartidor").length;
+
+      document.getElementById("stat-admins").textContent =
+        usuarios.filter(u => u.rol === "administrador").length;
+
+    }
+
+    // MOSTRAR USUARIOS
+    function pintar() {
+
+      const yo = window.usuarioActual.uid;
+
+      const texto = document.getElementById("buscar")
+        .value.trim().toLowerCase();
+
+      const rol = document.getElementById("filtro-rol").value;
+
+      const estado = document.getElementById("filtro-estado").value;
+
+      const lista = usuarios.filter(u => {
+
+        const nombre = `${u.nombre || ""} ${u.apellido || ""}`
+          .toLowerCase();
+
+        const correo = String(u.correo || "").toLowerCase();
+
         const activo = u.activo !== false;
-        if (!confirm(`¿${activo ? "Desactivar" : "Activar"} a ${u.nombre} ${u.apellido}?`)) return;
-        try {
-          await actualizarUsuario(u.uid, { activo: !activo });
-          await cargar();
-        } catch (err) {
-          mostrarToast(err.message, "danger");
-        }
+
+        const coincideTexto =
+          nombre.includes(texto) || correo.includes(texto);
+
+        const coincideRol =
+          !rol || u.rol === rol;
+
+        const coincideEstado =
+          !estado ||
+          (estado === "activo" && activo) ||
+          (estado === "inactivo" && !activo);
+
+        return coincideTexto && coincideRol && coincideEstado;
+
+      });
+
+      document.getElementById("contador").textContent =
+        `${lista.length} de ${usuarios.length} usuarios encontrados`;
+
+      const tbody = document.getElementById("tabla");
+
+      if (!lista.length) {
+
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="users-empty">
+
+              <div class="fs-1 mb-2">🔎</div>
+
+              <strong>No se encontraron usuarios</strong>
+
+              <div class="small mt-1">
+                Prueba con otro nombre, correo o filtro.
+              </div>
+
+            </td>
+          </tr>
+        `;
+
+        return;
+
       }
 
-      async function onCambioRol(e) {
-        const sel = e.target.closest("[data-rol]");
-        if (!sel) return;
-        const u = usuarios.find((x) => x.uid === sel.dataset.rol);
-        if (!confirm(`¿Cambiar el rol de ${u.nombre} a ${ROLES[sel.value]}?`)) {
-          sel.value = u.rol; // el admin se arrepintió
-          return;
-        }
-        try {
-          await actualizarUsuario(u.uid, { rol: sel.value });
-          mostrarToast("Rol actualizado");
-          await cargar();
-        } catch (err) {
-          mostrarToast(err.message, "danger");
-        }
+      tbody.innerHTML = lista.map(u => {
+
+        const activo = u.activo !== false;
+        const esYo = u.uid === yo;
+
+        const nombre = `${u.nombre || ""} ${u.apellido || ""}`.trim();
+
+        const iniciales = (
+          (u.nombre || "").charAt(0) +
+          (u.apellido || "").charAt(0)
+        ).toUpperCase();
+
+        const rol = ROLES[u.rol] || u.rol;
+
+        return `
+
+          <tr>
+
+            <td>
+
+              <div class="users-person">
+
+                <div class="users-avatar">
+                  ${esc(iniciales || "U")}
+                </div>
+
+                <div>
+
+                  <strong>
+                    ${esc(nombre)}
+                    ${esYo ? '<span class="badge bg-secondary">Tú</span>' : ""}
+                  </strong>
+
+                  <small>
+                    ${esYo ? "Sesión actual" : "Cuenta registrada"}
+                  </small>
+
+                </div>
+
+              </div>
+
+            </td>
+
+            <td>
+              ${esc(u.correo)}
+            </td>
+
+            <td>
+
+              <div class="d-flex flex-column gap-2">
+
+                <span class="users-role ${esc(u.rol)}">
+                  ${esc(rol)}
+                </span>
+
+                <select
+                  class="form-select form-select-sm"
+                  data-rol="${esc(u.uid)}"
+                  ${esYo ? "disabled" : ""}>
+
+                  ${Object.entries(ROLES).map(([k,t]) => `
+                    <option
+                      value="${esc(k)}"
+                      ${u.rol === k ? "selected" : ""}>
+                      ${esc(t)}
+                    </option>
+                  `).join("")}
+
+                </select>
+
+              </div>
+
+            </td>
+
+            <td>
+
+              <span class="users-status ${
+                activo ? "active" : "inactive"
+              }">
+
+                ● ${activo ? "Activo" : "Desactivado"}
+
+              </span>
+
+            </td>
+
+            <td>
+
+              <button
+                class="btn btn-sm ${
+                  activo
+                    ? "btn-outline-danger"
+                    : "btn-outline-success"
+                }"
+                data-toggle="${esc(u.uid)}"
+                ${esYo ? "disabled" : ""}>
+
+                ${activo ? "Desactivar" : "Activar"}
+
+              </button>
+
+            </td>
+
+          </tr>
+
+        `;
+
+      }).join("");
+
+    }
+
+    // CREAR USUARIO
+    async function crear() {
+
+      const nombre = document.getElementById("u-nombre")
+        .value.trim();
+
+      const apellido = document.getElementById("u-apellido")
+        .value.trim();
+
+      const correo = document.getElementById("u-correo")
+        .value.trim();
+
+      const clave = document.getElementById("u-clave").value;
+
+      const rol = document.getElementById("u-rol").value;
+
+      if (!nombre || !apellido || !correo || !clave) {
+
+        return mostrarToast(
+          "Completa todos los campos.",
+          "warning"
+        );
+
       }
-    </script>
-  </body>
+
+      if (!esCorreoUleam(correo)) {
+
+        return mostrarToast(
+          "El correo debe ser institucional de la ULEAM.",
+          "warning"
+        );
+
+      }
+
+      if (clave.length < 6) {
+
+        return mostrarToast(
+          "La contraseña debe tener al menos 6 caracteres.",
+          "warning"
+        );
+
+      }
+
+      const btn = document.getElementById("btn-crear");
+
+      btn.disabled = true;
+      btn.textContent = "Creando usuario...";
+
+      try {
+
+        await crearUsuarioComoAdmin({
+          nombre,
+          apellido,
+          correo,
+          clave,
+          rol
+        });
+
+        [
+          "u-nombre",
+          "u-apellido",
+          "u-correo",
+          "u-clave"
+        ].forEach(id => {
+          document.getElementById(id).value = "";
+        });
+
+        mostrarToast(
+          "Usuario creado correctamente. Tu sesión sigue activa.",
+          "success"
+        );
+
+        await cargar();
+
+      } catch (err) {
+
+        console.error(err);
+
+        const mensajes = {
+          "auth/email-already-in-use":
+            "Ese correo ya está registrado",
+
+          "auth/invalid-email":
+            "Correo inválido",
+
+          "auth/weak-password":
+            "Contraseña demasiado débil"
+        };
+
+        mostrarToast(
+          mensajes[err.code] || err.message,
+          "danger"
+        );
+
+      } finally {
+
+        btn.disabled = false;
+        btn.textContent = "+ Crear usuario";
+
+      }
+
+    }
+
+    // ACTIVAR / DESACTIVAR
+    async function onClickTabla(e) {
+
+      const btn = e.target.closest("[data-toggle]");
+
+      if (!btn) return;
+
+      const u = usuarios.find(
+        x => x.uid === btn.dataset.toggle
+      );
+
+      if (!u) return;
+
+      const activo = u.activo !== false;
+
+      if (!confirm(
+        `¿${activo ? "Desactivar" : "Activar"} a ${u.nombre} ${u.apellido}?`
+      )) return;
+
+      btn.disabled = true;
+
+      try {
+
+        await actualizarUsuario(
+          u.uid,
+          { activo: !activo }
+        );
+
+        mostrarToast(
+          activo
+            ? "Usuario desactivado correctamente."
+            : "Usuario activado correctamente.",
+          "success"
+        );
+
+        await cargar();
+
+      } catch (err) {
+
+        console.error(err);
+
+        mostrarToast(err.message, "danger");
+
+        btn.disabled = false;
+
+      }
+
+    }
+
+    // CAMBIAR ROL
+    async function onCambioRol(e) {
+
+      const sel = e.target.closest("[data-rol]");
+
+      if (!sel) return;
+
+      const u = usuarios.find(
+        x => x.uid === sel.dataset.rol
+      );
+
+      if (!u) return;
+
+      const nuevoRol = sel.value;
+
+      if (!confirm(
+        `¿Cambiar el rol de ${u.nombre} a ${ROLES[nuevoRol]}?`
+      )) {
+
+        sel.value = u.rol;
+        return;
+
+      }
+
+      sel.disabled = true;
+
+      try {
+
+        await actualizarUsuario(
+          u.uid,
+          { rol: nuevoRol }
+        );
+
+        mostrarToast(
+          "Rol actualizado correctamente.",
+          "success"
+        );
+
+        await cargar();
+
+      } catch (err) {
+
+        console.error(err);
+
+        mostrarToast(err.message, "danger");
+
+        sel.disabled = false;
+        sel.value = u.rol;
+
+      }
+
+    }
+
+  </script>
+
+</body>
 </html>
